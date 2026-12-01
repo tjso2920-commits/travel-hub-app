@@ -102,7 +102,9 @@ if (scenario === 'success') {
   await p.click('[data-start-pick="c1"]');
   await p.waitForTimeout(800);
   const detailReal = await p.textContent('#sheetContent');
-  t('실제 경로 성공 시 "실제 도보 경로 기준"으로 정직하게 표시', detailReal.includes('실제 도보 경로 기준'));
+  // 2026-12-01: 이 테스트 서버는 키가 없는 테스트 모드라 경로가 모의 계산이다 —
+  // 모의 계산을 "실제 도보 경로"라고 쓰면 안 되므로 모의 계산이라고 표시해야 한다.
+  t('테스트 모드 서버의 모의 경로는 "모의 계산"이라고 정직하게 표시', detailReal.includes('모의 계산') && !detailReal.includes('실제 도보 경로 기준'));
   t('직선거리 추정이라고 잘못 표시하지 않음', !detailReal.includes('직선거리 기준으로 추정'));
   t('좌표 없는 곳은 조용히 안 빠지고 이유와 함께 보여짐', detailReal.includes('좌표없는가게') && detailReal.includes('빠진 곳'));
   const savedCourse1 = await p.evaluate(() => foodMap.course);
@@ -114,10 +116,12 @@ if (scenario === 'success') {
 
   await p.reload();
   await p.waitForTimeout(300);
+  // 서버 상태(/api/health)가 도착해야 테스트 모드 여부를 알 수 있다.
+  await p.waitForFunction(() => typeof daServerServices !== 'undefined' && !!daServerServices, null, { timeout: 5000 }).catch(() => {});
   await p.evaluate(() => showRoute());
   await p.waitForTimeout(150);
   const afterReload = await p.textContent('#sheetContent');
-  t('새로고침 후에도 저장된 코스가 다시 보임(재생성 안 해도 됨)', afterReload.includes('실제 도보 경로 기준'));
+  t('새로고침 후에도 저장된 코스가 다시 보임(재생성 안 해도 됨)', afterReload.includes('모의 계산'));
   await p.evaluate(() => document.getElementById('close').click());
 }
 

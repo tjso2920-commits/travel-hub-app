@@ -185,6 +185,25 @@ let sessionEpoch = 0;
 // 2026-09-22(18차) 3절 — 날짜별 일정 화면 상태. 영업시간은 로그인 세대
 // (sessionEpoch)별 메모리에만 둔다 — 계정이 바뀌면 이전 계정 것은 안 보인다.
 let daServerServices = null;
+/* 2026-12-01 현장 확인(TRIP_ISSUES #6) — 서버가 테스트 모드(경로 키 없음)면 이동 시간·
+   거리는 모의 계산이다. 그런데도 "실제 도보 경로 기준"이라고 적혀 있어 실제처럼 읽혔다.
+   서버 상태(daServerServices.routing)가 'test'이면 모의 계산이라고 그대로 알린다. */
+/* 2026-12-01 현장 확인(TRIP_ISSUES #4) — 서버가 테스트 모드(장소 키 없음)면 위치 후보는
+   가짜 좌표다. 그걸 "맞아요"로 저장하면 진짜 장소에 가짜 좌표가 들어간다(후쿠오카에서
+   실제로 한 곳에 저장됐다). 테스트 모드에서는 후보 위에 크게 알리고 저장 버튼 문구도 바꾼다. */
+function daLookupIsSimulated() { return !!(daServerServices && daServerServices.placeLookup === 'test'); }
+function daFakeLookupNote() {
+  return daLookupIsSimulated()
+    ? '<p class="inline-note sched-danger"><b>테스트 모드의 가짜 위치예요.</b> 이 서버에는 구글 장소 키가 없어서 위도·경도는 지어낸 값입니다. 저장하면 이 장소에 가짜 좌표가 들어가요. 실제 길찾기에는 구글맵을 쓰세요.</p>'
+    : '';
+}
+function daLookupConfirmLabel() { return daLookupIsSimulated() ? '가짜 위치인 줄 알고 저장(테스트용)' : '맞아요 · 이 위치로 저장'; }
+function daRoutingNote(routedReal, estimatedText) {
+  if (routedReal && daServerServices && daServerServices.routing === 'test') {
+    return '테스트 모드의 모의 계산입니다. 실제 도보 경로가 아니라서 이동 시간·거리는 맞지 않을 수 있어요.';
+  }
+  return routedReal ? '실제 도보 경로 기준으로 계산했습니다.' : estimatedText;
+}
 let daHoursMem = { epoch: -1, map: new Map() };
 let daLastCourseUndo = null;
 const DA_HOURS_MAX_PER_CALL = 10;
@@ -1483,8 +1502,8 @@ async function daLookupCandidateSheet(id) {
   // 문구로 한 번 더 분명히 확인을 요청한다.
   const ambiguousNote = cand.ambiguous ? ' 이 이름의 장소가 여러 곳 있을 수 있어요 —' : '';
   open('위치 확인', `<div class="detail"><h2>이 위치가 맞나요?</h2><p><b>${A.esc(cand.name || p.name)}</b>${cand.address ? `<br>${A.esc(cand.address)}` : ''}<br>위도 ${cand.lat.toFixed(5)}, 경도 ${cand.lng.toFixed(5)}</p>` +
-    `<p class="inline-note">이름으로 찾은 후보일 뿐 확정된 위치가 아닙니다 —${ambiguousNote} 실제로 저장하신 곳이 맞는지 꼭 확인한 뒤에만 저장해 주세요.</p>` +
-    `<button class="primary" data-lookup-confirm="${A.esc(id)}|${cand.lat}|${cand.lng}|${A.esc(cand.placeId || '')}|${A.esc((cand.types || []).join(','))}|${A.esc(cand.primaryType || '')}">맞아요 · 이 위치로 저장</button>` +
+    `${daFakeLookupNote()}<p class="inline-note">이름으로 찾은 후보일 뿐 확정된 위치가 아닙니다 —${ambiguousNote} 실제로 저장하신 곳이 맞는지 꼭 확인한 뒤에만 저장해 주세요.</p>` +
+    `<button class="primary" data-lookup-confirm="${A.esc(id)}|${cand.lat}|${cand.lng}|${A.esc(cand.placeId || '')}|${A.esc((cand.types || []).join(','))}|${A.esc(cand.primaryType || '')}">${daLookupConfirmLabel()}</button>` +
     `<button class="text-button" data-dismiss>아니에요 · 취소</button></div>`);
 }
 function finishLookupConfirm(id, lat, lng, placeId, types, primaryType) {
@@ -1862,8 +1881,8 @@ function daShowBatchQueueStep() {
   const cand = item.result;
   const ambiguousNote = cand.ambiguous ? ' 이 이름의 장소가 여러 곳 있을 수 있어요 —' : '';
   open(`위치 확인 (${idx + 1}/${items.length})`, `<div class="detail"><h2>이 위치가 맞나요?</h2><p><b>${A.esc(cand.name || (p && p.name) || '')}</b>${cand.address ? `<br>${A.esc(cand.address)}` : ''}<br>위도 ${cand.lat.toFixed(5)}, 경도 ${cand.lng.toFixed(5)}</p>` +
-    `<p class="inline-note">이름으로 찾은 후보일 뿐 확정된 위치가 아닙니다 —${ambiguousNote} 실제로 저장하신 곳이 맞는지 꼭 확인한 뒤에만 저장해 주세요.</p>` +
-    `<button class="primary" data-batch-confirm="${A.esc(item.id)}|${cand.lat}|${cand.lng}|${A.esc(cand.placeId || '')}|${A.esc((cand.types || []).join(','))}|${A.esc(cand.primaryType || '')}">맞아요 · 이 위치로 저장</button>` +
+    `${daFakeLookupNote()}<p class="inline-note">이름으로 찾은 후보일 뿐 확정된 위치가 아닙니다 —${ambiguousNote} 실제로 저장하신 곳이 맞는지 꼭 확인한 뒤에만 저장해 주세요.</p>` +
+    `<button class="primary" data-batch-confirm="${A.esc(item.id)}|${cand.lat}|${cand.lng}|${A.esc(cand.placeId || '')}|${A.esc((cand.types || []).join(','))}|${A.esc(cand.primaryType || '')}">${daLookupConfirmLabel()}</button>` +
     `<button class="text-button" data-batch-skip>건너뛰기</button></div>`);
 }
 /* ── 짧은 구매 흐름(로드맵 ⑨) ────────────────────────────────────────
@@ -2467,7 +2486,7 @@ function showSampleCourseResult(result, list) {
     return `<div class="route-row"><span>${i + 1}</span>${photoHTML(p, '')}<div><b>${A.esc(p.name)}</b><p>${window.CourseGen.clockLabel(s.at)} 도착 · 도보 ${s.walk}분 이동</p></div></div>`;
   }).join('');
   open('샘플 코스', `<div class="detail"><p class="inline-note">샘플 데이터로 만든 예시 코스입니다.</p><h2>${result.stops.length}곳 · 도보 이동 ${hours ? hours + '시간 ' : ''}${mins}분</h2>` +
-    `<p>${result.routedReal ? '실제 도보 경로 기준으로 계산했습니다.' : '실제 경로 연결에 실패해 직선거리 기준으로 추정했습니다.'} 총 이동 거리 약 ${totalKm}km</p>` +
+    `<p>${daRoutingNote(result.routedReal, '실제 경로 연결에 실패해 직선거리 기준으로 추정했습니다.')} 총 이동 거리 약 ${totalKm}km</p>` +
     stopViews +
     `<button class="primary" data-dismiss>확인</button></div>`);
 }
@@ -2647,7 +2666,7 @@ function showSavedCourse() {
   const routeLine = c.edited
     ? '직접 바꾼 일정이에요. 일부 이동시간은 직선거리로 추정했어요(실제와 다를 수 있어요).' +
       (c.walkUnknownCount ? ` 위치를 몰라 이동시간을 정하지 못한 구간이 ${c.walkUnknownCount}곳 있어요 — 그 뒤 도착 시각은 실제보다 이를 수 있어요. 정확히 하려면 "새로 만들기"로 다시 계산해 주세요(코스 생성 1회 사용).` : '')
-    : `${c.routedReal ? '실제 도보 경로 기준으로 계산했습니다.' : '실제 경로 연결에 실패해 직선거리 기준으로 추정했습니다(실제와 다를 수 있어요).'} 총 이동 거리 약 ${totalKm}km`;
+    : `${daRoutingNote(c.routedReal, '실제 경로 연결에 실패해 직선거리 기준으로 추정했습니다(실제와 다를 수 있어요).')} 총 이동 거리 약 ${totalKm}km`;
   const placeIds = daCourseStopPlaceIds(c);
   const loggedIn = !!A.sessionToken(foodMap);
   const noIdCount = c.stops.filter((st) => !(daPlaceById(st.id) || {}).placeId).length;
