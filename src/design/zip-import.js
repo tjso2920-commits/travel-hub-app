@@ -58,10 +58,13 @@ function daIsZipFile(file) {
 /* 이 경로가 "저장한 장소" 관련 Takeout 폴더 안에 있는지 본다(파일명이
    아니라 디렉터리 경로 기준). Saved/저장(됨)/Maps.../지도(내 장소) 계열
    폴더 이름 중 하나를 경로 세그먼트로 포함해야 한다 — Gmail·Photos·
-   Calendar 같은 다른 서비스 폴더는 이 이름을 안 쓰므로 걸러진다. */
+   Calendar 같은 다른 서비스 폴더는 이 이름을 안 쓰므로 걸러진다.
+   2026-10-25 현장 확인: 실제 사용자 Takeout 폴더 이름이 `save`였다
+   (Saved만 받던 패턴이 CSV 수십~100곳을 빼고 JSON 16곳만 가져옴) —
+   save/saves/saved(places)와 저장한 장소/저장된 장소도 받는다. */
 function daIsPlacesPath(name) {
   const dir = String(name || '').replace(/\/[^/]*$/, '');
-  return /(^|\/)(saved|maps(?:\s*\([^)]*\))?|지도(?:\s*\([^)]*\))?|저장(?:됨)?)(\/|$)/i.test(dir);
+  return /(^|\/)(save[ds]?(?:\s*places)?|maps(?:\s*\([^)]*\))?|지도(?:\s*\([^)]*\))?|저장(?:됨|한\s*장소|된\s*장소)?)(\/|$)/i.test(dir);
 }
 
 function daParseZip(file, opts) {

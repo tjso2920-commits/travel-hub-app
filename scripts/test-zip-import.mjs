@@ -81,6 +81,13 @@ const otherServicesZip = makeZip('other-services.zip', {
   'Takeout/Gmail/all_mail.json': JSON.stringify({ subject: '주문 확인', body: '결제가 완료됐습니다' }),
 });
 
+// 1-e) 2026-10-25 현장 확인: 실제 Takeout 폴더 이름이 `save`였다.
+// Saved만 받던 패턴이 이 폴더의 CSV를 전부 다른 서비스 파일로 제외했다.
+const saveFolderZip = makeZip('save-folder.zip', {
+  'Takeout/save/후쿠오카 맛집.csv': '제목,메모,URL,태그,댓글\n세이브폴더가게,,,,\n',
+  'Takeout/Calendar/내 캘린더.json': JSON.stringify({ summary: '개인 일정', events: [{ title: '치과 예약' }] }),
+});
+
 // 1-d) 2026-09-09 코드 검토(2차): 개별 항목 상한(30MB)보다 작은 항목을
 // 여러 개 넣어 "합"이 전체 압축해제량 상한(기본 200MB)을 넘기는 경우도
 // 걸러야 한다 — 테스트에서만 상한을 작게 낮춰 확인한다.
@@ -157,6 +164,18 @@ t('다른 서비스(캘린더) 파일은 경로 기준으로 제외되고 이유
 t('다른 서비스(Gmail) 파일도 경로 기준으로 제외됨', fileListOther.includes('all_mail') && fileListOther.includes('제외'));
 const placesAfterOther = await p.evaluate(() => foodMap.places.map((x) => x.name));
 t('캘린더·Gmail 내용이 장소로 잘못 들어가지 않음', !placesAfterOther.includes('개인 일정') && !placesAfterOther.includes('주문 확인'));
+await p.evaluate(() => document.getElementById('close').click());
+await p.waitForTimeout(200);
+
+// --- 2026-10-25: 폴더 이름이 `save`인 ZIP의 CSV도 가져와야 한다 ---
+await p.click('[data-add]');
+const [fcSave] = await Promise.all([p.waitForEvent('filechooser'), p.click('#realFileBtn')]);
+await fcSave.setFiles(saveFolderZip);
+await p.waitForTimeout(1200);
+const summarySave = (await p.textContent('.import-summary').catch(() => '')).replace(/\s+/g, ' ');
+const fileListSave = await p.textContent('.import-filelist').catch(() => '');
+t('save 폴더 안 CSV가 실제로 반영됨(1곳)', /1\s*새로 추가/.test(summarySave));
+t('save 폴더 옆의 다른 서비스(캘린더) 파일은 여전히 제외됨', fileListSave.includes('내 캘린더') && fileListSave.includes('제외'));
 await p.evaluate(() => document.getElementById('close').click());
 await p.waitForTimeout(200);
 
