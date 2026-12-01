@@ -2973,9 +2973,11 @@ async function profile() {
     `<button class="text-button" id="testLocCustomBtn" style="padding:6px 0">이 좌표로 적용</button>` +
     (testLoc ? `<button class="text-button" id="testLocClearBtn" style="padding:6px 0">테스트 위치 끄기</button>` : '')
     : '';
-  open('내 프로필', `<div class="profile"><div class="avatar">Y</div><h2>나의 여행 기록</h2><p>가고 싶은 곳을 하나씩 모으는 중</p><div class="stats"><div><b>${realCount}</b><span>저장한 스팟</span></div><div><b>${cities.length}</b><span>도시</span></div><div><b>${route.size}</b><span>오늘 갈 곳</span></div></div><p>${A.esc(city)} · ${usingSample ? '샘플 컬렉션' : '내 데이터'}</p>${loggedInEmail ? `<p class="inline-note">${A.esc(loggedInEmail)}로 로그인됨</p>` : ''}${usageHTML}<button class="primary" data-dismiss>내 스팟으로 돌아가기</button>${usingSample ? '<p>샘플 프로필입니다.</p>' : ''}<button class="text-button" data-tools-open>여행 도구</button><button class="text-button" data-feedback-open>불편함 보내기</button>${loggedInEmail ? '<button class="text-button" data-logout>로그아웃</button>' : ''}${testLocationHTML}</div>`);
+  open('내 프로필', `<div class="profile"><div class="avatar">Y</div><h2>나의 여행 기록</h2><p>가고 싶은 곳을 하나씩 모으는 중</p><div class="stats"><div><b>${realCount}</b><span>저장한 스팟</span></div><div><b>${cities.length}</b><span>도시</span></div><div><b>${route.size}</b><span>오늘 갈 곳</span></div></div><p>${A.esc(city)} · ${usingSample ? '샘플 컬렉션' : '내 데이터'}</p>${loggedInEmail ? `<p class="inline-note">${A.esc(loggedInEmail)}로 로그인됨</p>` : ''}${!token ? `<button class="primary" data-profile-login>로그인해서 서버에 있는 내 장소 불러오기</button><small>폰의 저장 공간이 비워졌어도, 로그인하면 이전에 저장한 장소가 서버에서 돌아와요.</small>` : ''}${usageHTML}<button class="primary" data-dismiss>내 스팟으로 돌아가기</button>${usingSample ? '<p>샘플 프로필입니다.</p>' : ''}<button class="text-button" data-tools-open>여행 도구</button><button class="text-button" data-feedback-open>불편함 보내기</button>${loggedInEmail ? '<button class="text-button" data-logout>로그아웃</button>' : ''}${testLocationHTML}</div>`);
   const toolsBtn = document.getElementById('sheetContent').querySelector('[data-tools-open]');
   if (toolsBtn) toolsBtn.onclick = () => travelToolsSheet();
+  const profileLoginBtn = document.getElementById('sheetContent').querySelector('[data-profile-login]');
+  if (profileLoginBtn) profileLoginBtn.onclick = () => showLoginSheet(() => { updateCity(); profile(); });
   if (A.testModeAllowed()) {
     $('#sheetContent').querySelectorAll('[data-test-loc-preset]').forEach((b) => {
       b.onclick = () => {

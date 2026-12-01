@@ -22,14 +22,44 @@
 const SALE_MODE = (document.querySelector('meta[name="sale-mode"]') || {}).content === 'true';
 const PFX = SALE_MODE ? 'cs1_' : 'cp1_';
 
+/* 2026-12-01 현장 확인(TRIP_ISSUES #11) — 후쿠오카에서 폰의 저장 목록이 비워졌는데 화면은
+   아무 경고 없이 "샘플"로 보였다. 저장·읽기 실패를 조용히 삼키면 사용자는 데이터가 사라진
+   줄 모르고 계속 쓴다. 실패하면 화면 맨 위에 계속 보이는 경고를 띄운다(저장 자체는 예전처럼
+   실패해도 앱이 죽지 않는다). */
+let daStorageProblem = null; // null | 'read' | 'write'
+const DA_STORAGE_TEXT = {
+  write: '⚠️ 이 폰(브라우저)에 저장이 안 되고 있어요. 지금 담거나 고친 내용이 닫으면 사라질 수 있어요. 사파리 비공개 탭이면 일반 탭에서 열어 주세요.',
+  read: '⚠️ 저장된 내용을 읽지 못했어요. 목록이 비어 보일 수 있어요. 지우지 말고 새로고침해 보세요. 로그인해 두었다면 서버에서 다시 받아와요.',
+};
+function daRenderStorageBanner() {
+  if (!daStorageProblem) return;
+  const host = document.querySelector('.app');
+  if (!host) { document.addEventListener('DOMContentLoaded', daRenderStorageBanner, { once: true }); return; }
+  let el = document.getElementById('storageProblemBanner');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'storageProblemBanner';
+    el.className = 'test-location-banner';
+    el.setAttribute('role', 'alert');
+    host.insertBefore(el, host.firstChild);
+  }
+  el.textContent = DA_STORAGE_TEXT[daStorageProblem];
+}
+function daReportStorageProblem(kind) {
+  if (daStorageProblem === 'write') return; // 저장 실패가 더 심각하므로 읽기 경고로 덮지 않는다
+  daStorageProblem = kind;
+  daRenderStorageBanner();
+}
 function daLoad(k, f) {
   try { const r = localStorage.getItem(PFX + k); return r ? JSON.parse(r) : f; }
-  catch (e) { return f; }
+  catch (e) { daReportStorageProblem('read'); return f; }
 }
 function daSave(k, v) {
   try { localStorage.setItem(PFX + k, JSON.stringify(v)); return true; }
-  catch (e) { return false; }
+  catch (e) { daReportStorageProblem('write'); return false; }
 }
+// 시작할 때 한 번, 이 브라우저가 실제로 저장되는지 확인한다(저장이 막힌 환경을 첫 화면에서 알린다).
+try { localStorage.setItem(PFX + 'probe', '1'); localStorage.removeItem(PFX + 'probe'); } catch (e) { daReportStorageProblem('write'); }
 
 /* 2026-09-11 재검토(9차) 6-3절 — "한국에 있으면서 현지 위치인 것처럼
    테스트"하는 앱 안 기능. OS의 실제 GPS를 흉내 내거나 가로채지 않는다
