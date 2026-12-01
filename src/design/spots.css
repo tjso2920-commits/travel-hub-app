@@ -123,3 +123,9 @@ nav button{font-weight:500;font-size:13px;letter-spacing:-.025em}
 .detail .inline-note .text-button{display:inline-flex;align-items:center;min-height:44px}
 .detail .act-btn.is-on{background:#dcecec;border-color:#9fc7c7;color:#2f6f73;font-weight:600}
 .detail [data-cat-edit],.detail [data-tags-edit]{display:inline-flex;align-items:center;min-height:44px}
+
+/* 장소 삭제(TRIP_ISSUES #8) — 선택바에 "삭제"를 더하되 44px 이상, 좁은 폰에서는 줄바꿈. */
+.selectionbar{flex-wrap:wrap;gap:6px 10px}
+.selectionbar button{min-height:44px}
+.selectionbar .danger-link{min-width:56px;padding:8px 14px;border-radius:22px;border:1px solid #e3c4c4;background:#fffefb;color:#b45050;font-size:14px;font-weight:500}
+.danger{background:#b45050;color:white;border-radius:26px;padding:12px 21px;font-size:15px;min-height:48px;width:100%;margin-top:14px}

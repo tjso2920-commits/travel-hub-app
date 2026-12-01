@@ -1557,6 +1557,53 @@ function daResolveDup(places, aId, bId, action) {
   return { mergedId: bId, survivorId: aId, mergedVersion };
 }
 
+/* 2026-12-01 현장 확인(TRIP_ISSUES #8) — 가져오기에 한국·다른 도시·필요 없는 장소가 같이 들어와도
+   지울 방법이 없었다. 지운 장소는 배열에서 빼고, 서버에는 "지웠다"는 삭제 표시(deletedPlaceIds)로
+   알린다(다른 기기에서 되살아나지 않게 — 중복 병합과 같은 방식, 기준 버전 포함).
+   지우기 직전 내용은 되돌리기용으로 돌려주고, 이 브라우저에도 마지막 삭제분을 백업으로 남긴다.
+   방문 기록·메모(foodMap.visits)는 지우지 않고 복사해서 돌려준다(아래 주석 참고). */
+function daRemovePlaces(fm, ids) {
+  const set = new Set(ids || []);
+  const removed = [];
+  fm.places = (fm.places || []).filter((p) => {
+    if (!set.has(p.id)) return true;
+    removed.push(JSON.parse(JSON.stringify(p)));
+    return false;
+  });
+  fm.deletedPlaceIds = fm.deletedPlaceIds || [];
+  removed.forEach((p) => {
+    if (!fm.deletedPlaceIds.some((d) => d.id === p.id)) fm.deletedPlaceIds.push({ id: p.id, baseVersion: p.version || 0, survivorId: null });
+  });
+  // 방문 기록은 서버가 지우는 요청을 받지 않아(upsert 전용) 지워도 동기화 때 되돌아온다 —
+  // 그대로 두고(장소가 없으면 화면에 안 보인다), 되돌리기 때 새 id로 옮길 수 있게 복사만 해 둔다.
+  const removedVisits = (fm.visits || []).filter((v) => set.has(v.placeId)).map((v) => JSON.parse(JSON.stringify(v)));
+  const snapshot = { at: new Date().toISOString(), places: removed, visits: removedVisits };
+  if (removed.length) daSave('deleted_backup_v1', snapshot);
+  return snapshot;
+}
+/* 되돌리기 — 서버에는 이미 그 id의 삭제 표시가 남았을 수 있어(되살리지 않는 게 원칙) 같은 id로
+   되살리지 않고 새 id로 다시 담는다. 방문 기록도 새 id로 옮긴다. 옛 id → 새 id 대응표를 돌려준다. */
+function daRestorePlaces(fm, snapshot) {
+  const map = {};
+  let n = 0;
+  (snapshot && snapshot.places || []).forEach((p) => {
+    const copy = JSON.parse(JSON.stringify(p));
+    copy.id = 'fm' + Date.now() + (n++) + Math.floor(Math.random() * 9999);
+    delete copy.version;
+    map[p.id] = copy.id;
+    fm.places = fm.places || [];
+    fm.places.push(copy);
+  });
+  (snapshot && snapshot.visits || []).forEach((v) => {
+    if (!map[v.placeId]) return;
+    const copy = JSON.parse(JSON.stringify(v));
+    copy.placeId = map[v.placeId];
+    fm.visits = fm.visits || [];
+    fm.visits.push(copy);
+  });
+  return map;
+}
+
 /**
  * foodMap 을 읽어 승인 디자인이 기대하는 spots/cities 모양으로 바꾼다.
  *
@@ -1690,6 +1737,8 @@ window.DesignAdapter = {
   cityHint: daCityHint,
   assignCity: daAssignCity,
   resolveDup: daResolveDup,
+  removePlaces: daRemovePlaces,
+  restorePlaces: daRestorePlaces,
   setCat: daSetCat,
   setTags: daSetTags,
   inferTags: daInferTags,

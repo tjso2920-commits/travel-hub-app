@@ -3874,6 +3874,56 @@ $('#addRoute').onclick = () => {
   ids.forEach((id) => { route.add(id); selected.delete(id); });
   selecting = false; render(); showRoute();
 };
+/* 장소 삭제(TRIP_ISSUES #8). 지우기 전에 반드시 한 번 확인하고, 지운 직후 "되돌리기"를 준다.
+   지운 내용은 이 브라우저에 백업으로도 남고, 서버에는 삭제 표시로 전달돼 다른 기기에서도 사라진다. */
+let daLastDeleteUndo = null; // { epoch, snapshot }
+function deletePlacesSheet(ids) {
+  if (!ids.length) return;
+  const names = ids.map((id) => spots.find((x) => x.id === id)).filter(Boolean).map((x) => x.name);
+  const shown = names.slice(0, 6).map((n) => `<li>${A.esc(n)}</li>`).join('');
+  const more = names.length > 6 ? `<li>…외 ${names.length - 6}곳</li>` : '';
+  open('장소 삭제', `<div class="detail"><h2>${ids.length}곳을 지울까요?</h2><ul class="xsmall" style="margin:8px 0 12px;padding-left:20px">${shown}${more}</ul>` +
+    `<p class="inline-note">지우면 목록에서 사라지고, 로그인한 다른 기기에서도 사라져요. 이 장소에 남긴 방문 표시·메모도 더는 보이지 않게 돼요. 지운 직후에는 "되돌리기"로 다시 담을 수 있어요.</p>` +
+    `<button class="danger" id="deleteConfirmBtn">${ids.length}곳 지우기</button><button class="text-button sched-wide" data-dismiss>취소</button></div>`);
+  $('#deleteConfirmBtn').onclick = () => finishDeletePlaces(ids);
+}
+function finishDeletePlaces(ids) {
+  const snapshot = A.removePlaces(foodMap, ids);
+  if (!snapshot.places.length) { sheet.close(); return; }
+  const saved = A.saveFoodMap(foodMap);
+  if (!saved) {
+    foodMap = A.loadFoodMap();
+    alert('저장에 실패해서 지우지 못했어요. 브라우저 저장 공간을 확인해 주세요.');
+    return;
+  }
+  snapshot.places.forEach((p) => { route.delete(p.id); selected.delete(p.id); });
+  selected.clear(); selecting = false;
+  daLastDeleteUndo = { epoch: sessionEpoch, snapshot };
+  daSyncPushSafe();
+  refreshFromStorage();
+  // 마지막 장소까지 지웠으면 화면이 지워진 장소를 계속 보이지 않게 처음(샘플) 화면으로 돌린다.
+  if (!built.spots.length) { usingSample = true; spots = SAMPLE_SPOTS; cities = SAMPLE_CITIES; city = cities[0].name; }
+  updateCity();
+  open('지웠어요', `<div class="detail"><h2>${snapshot.places.length}곳을 지웠어요.</h2><p class="inline-note">잘못 지웠다면 지금 되돌릴 수 있어요. 이 화면을 닫으면 다시 담기 어려워요.</p><button class="primary" id="deleteUndoBtn">되돌리기</button><button class="text-button sched-wide" data-dismiss>확인</button></div>`);
+  $('#deleteUndoBtn').onclick = undoDeletePlaces;
+}
+function undoDeletePlaces() {
+  const u = daLastDeleteUndo;
+  if (!u || u.epoch !== sessionEpoch) { sheet.close(); return; }
+  A.restorePlaces(foodMap, u.snapshot);
+  const saved = A.saveFoodMap(foodMap);
+  if (!saved) { foodMap = A.loadFoodMap(); alert('저장에 실패해서 되돌리지 못했어요.'); return; }
+  daLastDeleteUndo = null;
+  daSyncPushSafe();
+  refreshFromStorage();
+  updateCity();
+  sheet.close();
+  daToast(`${u.snapshot.places.length}곳을 다시 담았어요.`);
+}
+$('#bulkDelete').onclick = () => {
+  if (usingSample) return;
+  deletePlacesSheet(spots.filter((p) => p.city === city && selected.has(p.id)).map((p) => p.id));
+};
 $('#bulkTagEdit').onclick = () => {
   const ids = spots.filter((p) => p.city === city && selected.has(p.id)).map((p) => p.id);
   bulkTagEditSheet(ids);
