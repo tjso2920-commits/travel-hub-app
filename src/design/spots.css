@@ -111,3 +111,15 @@ nav button{font-weight:500;font-size:13px;letter-spacing:-.025em}
 .detail .sched-sub{font-size:16px;font-weight:600;margin:22px 0 4px}
 .sched-wide{display:block;width:100%;min-height:44px;text-align:left}
 .sched-danger{color:#b45050}
+
+/* 2026-12-01 현장 확인(TRIP_ISSUES #1·#10) — 장갑·젖은 손에서도 눌리도록 시트 안의
+   글자 버튼을 44px 이상으로 하고, 붙어 있던 버튼은 위아래로 나눈다. */
+.alt-actions{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.alt-actions .link-add{display:block;width:100%;min-height:48px;padding:10px 16px;border:1.5px solid #cfe0e3;border-radius:26px;background:#fffefb;color:var(--blue);font-size:15px;font-weight:500;letter-spacing:-.02em}
+.alt-actions .sample-open{display:block;width:100%;min-height:44px;margin-top:18px;padding:10px 8px;color:#8b9a98;font-size:12.5px;text-align:center}
+.act-col{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin-top:6px}
+.act-row{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:6px}
+.detail .act-btn,.detail .act-col .text-button{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:22px;background:#fffefb;border:1px solid #d9e5e2;font-size:14px}
+.detail .inline-note .text-button{display:inline-flex;align-items:center;min-height:44px}
+.detail .act-btn.is-on{background:#dcecec;border-color:#9fc7c7;color:#2f6f73;font-weight:600}
+.detail [data-cat-edit],.detail [data-tags-edit]{display:inline-flex;align-items:center;min-height:44px}

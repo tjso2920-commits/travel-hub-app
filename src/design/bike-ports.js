@@ -107,7 +107,7 @@ function daBikePortsRegionForCity(cityName) {
 function daBikeEntryButtonHTML(place) {
   if (!place || !place.hasCoords || place.needsLookup) return '';
   if (!daBikePortsRegionForCity(place.city)) return '';
-  return `<button class="text-button" data-open-bike-guide style="padding:6px 0">🚲 자전거로 가기</button>`;
+  return `<button class="text-button" data-open-bike-guide>🚲 자전거로 가기</button>`;
 }
 
 /* 출발지 — 테스트 위치 > 세션 GPS > 직접 입력만 인정한다. "평균 위치"는

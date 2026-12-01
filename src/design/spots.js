@@ -1214,12 +1214,12 @@ function detail(id) {
   // 없을 때만 도시 이름 목록으로 대체 판단).
   const cityInfo = (cities || []).find((c) => c.name === p.city);
   const phraseBlock = (typeof daIsJapanCity === 'function' && daIsJapanCity(p.city, cityInfo && cityInfo.country))
-    ? `<button class="text-button" data-open-phrasebook style="padding:6px 0">🇯🇵 여기서 쓸 말</button>` : '';
+    ? `<button class="text-button" data-open-phrasebook>🇯🇵 여기서 쓸 말</button>` : '';
   // 2026-09-15 신규 — 자전거 공유 반납 포트 안내(차리차리 등). 좌표가
   // 확정되지 않은 장소·샘플 장소·활성 지역이 아닌 도시에서는 버튼
   // 자체를 안 보여준다(bike-ports.js의 daBikeEntryButtonHTML 참고).
   const bikeBlock = (!usingSample && typeof BikePorts !== 'undefined') ? BikePorts.entryButtonHTML(p) : '';
-  open(usingSample ? '샘플 장소' : '내 장소', `<div class="detail">${photoHTML(p, 'detail-photo')}<h2>${A.esc(p.name)}</h2><span class="category">${A.esc(catLabelOf(p))}${usingSample ? '' : ({ provider: '(구글 지도 업종 기준)', text: '(이름으로 짐작)', none: '(근거 부족)' }[p.categorySource] || '')}</span>${catBlock}${!usingSample ? ` <span class="category">${A.esc(p.city)}${p.cityKnown && !p.cityConfirmed ? '(짐작)' : ''}</span>` : ''}${tagsBlock}<p>${A.esc(p.area) || '위치 정보 없음'}</p>${p.memo ? `<p>“${A.esc(p.memo)}”</p>` : ''}<button class="primary" data-detail-pick="${id}">${selected.has(id) ? '선택에서 빼기' : '오늘 갈 곳으로 선택'}</button>${mapHref ? `<a target="_blank" rel="noopener noreferrer" href="${mapHref}">${mapLabel}</a>` : ''}${phraseBlock}${bikeBlock}${visitBlockHTML(id)}${cityBlock}${notes.map((n) => `<small>${n}</small>`).join('')}</div>`);
+  open(usingSample ? '샘플 장소' : '내 장소', `<div class="detail">${photoHTML(p, 'detail-photo')}<h2>${A.esc(p.name)}</h2><span class="category">${A.esc(catLabelOf(p))}${usingSample ? '' : ({ provider: '(구글 지도 업종 기준)', text: '(이름으로 짐작)', none: '(근거 부족)' }[p.categorySource] || '')}</span>${catBlock}${!usingSample ? ` <span class="category">${A.esc(p.city)}${p.cityKnown && !p.cityConfirmed ? '(짐작)' : ''}</span>` : ''}${tagsBlock}<p>${A.esc(p.area) || '위치 정보 없음'}</p>${p.memo ? `<p>“${A.esc(p.memo)}”</p>` : ''}<button class="primary" data-detail-pick="${id}">${selected.has(id) ? '선택에서 빼기' : '오늘 갈 곳으로 선택'}</button>${mapHref ? `<a target="_blank" rel="noopener noreferrer" href="${mapHref}">${mapLabel}</a>` : ''}${(phraseBlock || bikeBlock) ? `<div class="act-col">${phraseBlock}${bikeBlock}</div>` : ''}${visitBlockHTML(id)}${cityBlock}${notes.map((n) => `<small>${n}</small>`).join('')}</div>`);
   const phraseBtn = document.getElementById('sheetContent').querySelector('[data-open-phrasebook]');
   if (phraseBtn) phraseBtn.onclick = () => phrasebookSheet();
   const bikeBtn = document.getElementById('sheetContent').querySelector('[data-open-bike-guide]');
@@ -1736,11 +1736,11 @@ function visitBlockHTML(id) {
     ? `<p class="xsmall">방문한 날: ${v.visitedDates.map((d) => A.esc(d.date)).join(', ')}</p>`
     : '<p class="xsmall">아직 방문 기록이 없어요.</p>';
   return `<div class="inline-note">${datesHTML}` +
-    `<button class="text-button" data-visit-mark="${id}" style="padding:6px 8px 6px 0">오늘 날짜로 방문 완료 표시</button>` +
-    (v.visitedDates.length ? `<button class="text-button" data-visit-unmark="${id}" style="padding:6px 8px">마지막 방문 취소</button>` : '') +
-    `<button class="text-button" data-visit-want="${id}" style="padding:6px 8px">${v.wantRevisit ? '다시 가고 싶음 ✓ (해제)' : '다시 가고 싶어요'}</button>` +
+    `<div class="act-row"><button class="text-button act-btn" data-visit-mark="${id}">오늘 날짜로 방문 완료 표시</button>` +
+    (v.visitedDates.length ? `<button class="text-button act-btn" data-visit-unmark="${id}">마지막 방문 취소</button>` : '') +
+    `<button class="text-button act-btn${v.wantRevisit ? ' is-on' : ''}" data-visit-want="${id}" aria-pressed="${v.wantRevisit ? 'true' : 'false'}">${v.wantRevisit ? '다시 가고 싶음 ✓ (해제)' : '다시 가고 싶어요'}</button></div>` +
     `<label class="xsmall" style="display:block;margin-top:8px">메모<textarea id="visitNotes_${id}" class="xinput" style="width:100%;box-sizing:border-box;padding:8px 12px;border-radius:12px;border:1px solid #e5e6e1;font:inherit;margin-top:4px" rows="2">${A.esc(v.notes || '')}</textarea></label>` +
-    `<button class="text-button" data-visit-notes="${id}" style="padding:6px 0">메모 저장</button></div>`;
+    `<button class="text-button act-btn" data-visit-notes="${id}">메모 저장</button></div>`;
 }
 async function visitAction(placeId, action, extra) {
   const token = A.sessionToken(foodMap);
@@ -3114,7 +3114,7 @@ function add() {
   /* 06_UPDATES_AND_EXPORT_CORRECTION.md 정정: 일반 저장 목록은 'Saved',
      별표로 저장했거나 구분이 불명확하면 'Saved' + '지도(내 장소)'를 함께
      내보내야 한다. 'Saved'만 안내하면 별표 장소를 놓친다. */
-  open('내 장소 가져오기', `<div class="detail import-flow"><span class="flow-tag">실제 가져오기</span><h2>저장한 곳,<br>그대로 모아볼까요?</h2><p>구글맵에서 받은 <b>Takeout ZIP을 그대로</b> 선택하거나, CSV·JSON 파일로 시작해요. ZIP은 압축을 미리 풀 필요 없이 안에서 저장 목록을 자동으로 찾습니다.</p><div class="file-surface"><span class="file-symbol">↓</span><b>내보낸 파일 가져오기</b><span>ZIP · CSV · JSON</span></div><input type="file" id="realFileIn" accept=".zip,application/zip,application/x-zip-compressed,.csv,text/csv,.json,application/json" style="display:none"><button class="primary" id="realFileBtn">받은 ZIP·CSV·JSON 선택</button>${importMsg ? `<p class="inline-note">${importMsg}</p>` : ''}<button class="text-button" id="mapLinkOpenBtn">또는 지도 링크로 한 곳만 추가</button><button class="text-button" id="sampleBtn">샘플로 먼저 둘러보기</button><details class="import-help"><summary>구글맵에서 파일은 어떻게 받나요?</summary><ol><li>Google Takeout을 열어요.</li><li>일반 저장 목록은 <b>‘저장됨(Saved)’</b>을 선택하세요. 별표로 저장한 장소도 챙기려면(또는 어느 쪽인지 잘 모르겠으면) <b>‘지도(내 장소)’</b>도 함께 선택하세요.</li><li>받은 zip 파일을 <b>그대로</b> 이 화면에서 선택하세요 — 압축을 손으로 풀 필요 없이, 안에 있는 목록별 csv와 별표 장소 json을 자동으로 찾아 한 번에 가져옵니다(같은 곳은 자동으로 안 겹칩니다). 리뷰 파일은 장소가 아니라서 자동으로 뺍니다.</li></ol><a href="https://takeout.google.com/" target="_blank" rel="noopener noreferrer">Google Takeout 열기 ↗</a><p>계정에 따라 내보내기 준비 시간이 걸릴 수 있어요.</p></details></div>`);
+  open('내 장소 가져오기', `<div class="detail import-flow"><span class="flow-tag">실제 가져오기</span><h2>저장한 곳,<br>그대로 모아볼까요?</h2><p>구글맵에서 받은 <b>Takeout ZIP을 그대로</b> 선택하거나, CSV·JSON 파일로 시작해요. ZIP은 압축을 미리 풀 필요 없이 안에서 저장 목록을 자동으로 찾습니다.</p><div class="file-surface"><span class="file-symbol">↓</span><b>내보낸 파일 가져오기</b><span>ZIP · CSV · JSON</span></div><input type="file" id="realFileIn" accept=".zip,application/zip,application/x-zip-compressed,.csv,text/csv,.json,application/json" style="display:none"><button class="primary" id="realFileBtn">받은 ZIP·CSV·JSON 선택</button>${importMsg ? `<p class="inline-note">${importMsg}</p>` : ''}<div class="alt-actions"><button class="link-add" id="mapLinkOpenBtn">또는 지도 링크로 한 곳만 추가</button><button class="sample-open" id="sampleBtn">샘플 화면으로 둘러보기(내 장소는 안 지워져요)</button></div><details class="import-help"><summary>구글맵에서 파일은 어떻게 받나요?</summary><ol><li>Google Takeout을 열어요.</li><li>일반 저장 목록은 <b>‘저장됨(Saved)’</b>을 선택하세요. 별표로 저장한 장소도 챙기려면(또는 어느 쪽인지 잘 모르겠으면) <b>‘지도(내 장소)’</b>도 함께 선택하세요.</li><li>받은 zip 파일을 <b>그대로</b> 이 화면에서 선택하세요 — 압축을 손으로 풀 필요 없이, 안에 있는 목록별 csv와 별표 장소 json을 자동으로 찾아 한 번에 가져옵니다(같은 곳은 자동으로 안 겹칩니다). 리뷰 파일은 장소가 아니라서 자동으로 뺍니다.</li></ol><a href="https://takeout.google.com/" target="_blank" rel="noopener noreferrer">Google Takeout 열기 ↗</a><p>계정에 따라 내보내기 준비 시간이 걸릴 수 있어요.</p></details></div>`);
   $('#realFileBtn').onclick = () => $('#realFileIn').click();
   $('#realFileIn').onchange = handleRealFile;
   $('#sampleBtn').onclick = () => { usingSample = true; spots = SAMPLE_SPOTS; cities = SAMPLE_CITIES; city = cities[0].name; updateCity(); sheet.close(); };
