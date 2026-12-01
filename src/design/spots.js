@@ -2678,7 +2678,17 @@ function showSavedCourse() {
       `<p class="xsmall sched-foot" id="schedHoursMsg" hidden></p></div>`
     : '';
   const undoBtn = (daLastCourseUndo && daLastCourseUndo.epoch === sessionEpoch) ? `<button class="text-button" data-sched-undo>방금 바꾼 것 되돌리기(${A.esc(daLastCourseUndo.label)})</button>` : '';
-  open('오늘의 코스', `${window.WeatherCard.skeletonHTML(city)}${window.StreetVideo.buttonHTML(city)}<div class="detail">${dayTabsHTML(c)}${tripBlockHTML(city)}${courseConflictHTML}` +
+  /* 2026-12-01 현장 확인(TRIP_ISSUES #9) — 그 도시에 저장된 코스가 있으면 "오늘 동선"이 이
+     화면으로 바로 오기 때문에, 새로 담은 곳이 안 담긴 것처럼 보였다. 담았지만 이 코스에는
+     아직 없는 곳을 따로 보여 준다(코스는 자동으로 다시 계산하지 않는다 — 1회가 쓰이므로). */
+  const courseStopIds = new Set((c.stops || []).map((st) => st.id));
+  const pickedNotInCourse = spots.filter((x) => x.city === city && route.has(x.id) && !courseStopIds.has(x.id));
+  const pickedExtraHTML = pickedNotInCourse.length
+    ? `<div class="inline-note"><b>새로 담은 곳 ${pickedNotInCourse.length}곳 — 이 코스에는 아직 없어요</b>` +
+      pickedNotInCourse.map((x) => `<div class="route-row"><div><b>${A.esc(x.name)}</b><p>${A.esc(x.area || '')}</p></div><button data-remove="${A.esc(x.id)}" aria-label="${A.esc(x.name)} 빼기" style="min-width:44px;min-height:44px">×</button></div>`).join('') +
+      `<small>"새로 만들기"를 누르면 이 곳들을 포함해서 다시 계산해요(코스 생성 1회 사용). 좌표가 없는 곳은 계산에서 빠져요.</small></div>`
+    : '';
+  open('오늘의 코스', `${window.WeatherCard.skeletonHTML(city)}${window.StreetVideo.buttonHTML(city)}<div class="detail">${dayTabsHTML(c)}${tripBlockHTML(city)}${courseConflictHTML}${pickedExtraHTML}` +
     `<div class="sched-head"><b>${A.esc(DS.dateLabel(c.date))}</b><span class="sched-tz">${daTzNoteHTML(city)}</span>` +
     `<div class="sched-depart">출발 ${clock(c.departureMinutes)}<button data-sched-depart>출발 시각 바꾸기</button></div></div>` +
     `<h2>${c.stops.length}곳 · 도보 이동 ${hours ? hours + '시간 ' : ''}${mins}분</h2>` +

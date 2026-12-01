@@ -122,6 +122,23 @@ if (scenario === 'success') {
   await p.waitForTimeout(150);
   const afterReload = await p.textContent('#sheetContent');
   t('새로고침 후에도 저장된 코스가 다시 보임(재생성 안 해도 됨)', afterReload.includes('모의 계산'));
+
+  // 2026-12-01(TRIP_ISSUES #9): 저장된 코스가 있는 도시에서 새로 담은 곳이 "안 담긴 것처럼"
+  // 가려지면 안 된다 — 코스에 없는 담은 곳을 따로 보여 주고, 뺄 수도 있어야 한다.
+  await p.evaluate(() => {
+    foodMap.places.push({ id: 'c5', name: '새로담은곳', lat: 33.594, lng: 130.406, cat: '카페·디저트', catConfirmed: true, sourceLists: [] });
+    A.saveFoodMap(foodMap);
+  });
+  await p.reload();
+  await p.waitForTimeout(300);
+  await p.evaluate(() => { route.add('c5'); showRoute(); });
+  await p.waitForTimeout(200);
+  const extraText = await p.textContent('#sheetContent');
+  t('저장된 코스가 있어도 새로 담은 곳이 "코스에는 아직 없어요"로 보임', extraText.includes('새로 담은 곳 1곳') && extraText.includes('새로담은곳'));
+  await p.click('[data-remove="c5"]');
+  await p.waitForTimeout(200);
+  const afterRemoveText = await p.textContent('#sheetContent');
+  t('새로 담은 곳을 뺄 수 있음', !afterRemoveText.includes('새로 담은 곳') && !(await p.evaluate(() => route.has('c5'))));
   await p.evaluate(() => document.getElementById('close').click());
 }
 
